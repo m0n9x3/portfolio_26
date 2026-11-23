@@ -5,10 +5,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 
-import { PLATES } from './src/app/data/florilegium'
+import { PLATES } from './src/app/data/florilegium.ts'
 
 const escapeAttr = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+
+/* 링크 미리보기 크롤러는 상대 주소를 읽지 않으므로 og:url·og:image·canonical 은
+   배포 주소까지 붙인 절대 URL 로 내보낸다. 주소는 여기 한 번만 적고, GitHub Pages
+   처럼 하위 경로(/portfolio_26/)에 올라가면 config.base 가 그 경로를 채운다. */
+const SITE_ORIGIN = (process.env.SITE_ORIGIN ?? 'https://m0n9x3.github.io').replace(/\/$/, '')
 
 /* 링크 미리보기 크롤러는 JS 를 실행하지 않는다. 그래서 작업별 주소
    (/work/<slug>)에 그 작업의 제목·설명·썸네일을 가진 HTML 을 빌드 결과로
@@ -17,13 +22,27 @@ function withMeta(html: string, meta: { title: string; description: string; imag
   const title = escapeAttr(meta.title)
   const description = escapeAttr(meta.description)
   const image = escapeAttr(meta.image)
+  const url = escapeAttr(meta.url)
   return html
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`)
     .replace(/(<meta name="description" content=")[^"]*"/, `$1${description}"`)
     .replace(/(<meta property="og:title" content=")[^"]*"/, `$1${title}"`)
     .replace(/(<meta property="og:description" content=")[^"]*"/, `$1${description}"`)
     .replace(/(<meta property="og:image" content=")[^"]*"/, `$1${image}"`)
-    .replace(/(<\/title>)/, `$1\n    <link rel="canonical" href="${escapeAttr(meta.url)}" />`)
+    .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${url}"`)
+    .replace(/(<link rel="canonical" href=")[^"]*"/, `$1${url}"`)
+}
+
+/* 홈은 제목·설명을 그대로 두고 주소만 절대 URL 로 바꾼다. canonical 은 Vite 의
+   HTML 자산 처리(link[href])를 피하려고 소스가 아니라 여기서 넣는다. */
+function withLinks(html: string, url: string, image: string) {
+  const href = escapeAttr(url)
+  const body = html
+    .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${href}"`)
+    .replace(/(<meta property="og:image" content=")[^"]*"/, `$1${escapeAttr(image)}"`)
+  return /<link rel="canonical" href="[^"]*"\s*\/?>/.test(body)
+    ? body.replace(/(<link rel="canonical" href=")[^"]*"/, `$1${href}"`)
+    : body.replace(/<\/title>/, `</title>\n    <link rel="canonical" href="${href}" />`)
 }
 
 function casePages(): Plugin {
@@ -41,17 +60,24 @@ function casePages(): Plugin {
       if (!dir) return
       const indexPath = join(dir, 'index.html')
       if (!existsSync(indexPath)) return
-      const html = readFileSync(indexPath, 'utf8')
       /* asset() 가 이미 base 를 붙였을 수도 있어, 떼었다가 한 번만 다시 붙인다. */
       const root = base.replace(/\/$/, '')
       const withBase = (path: string) => `${root}${path.startsWith(root) ? path.slice(root.length) : path}`
+      const absolute = (path: string) => `${SITE_ORIGIN}${withBase(path)}`
+      const homeUrl = `${SITE_ORIGIN}${root}/`
+
+      /* 홈부터 절대 주소로 맞춘다 — 작업 페이지는 이 HTML 을 복사해 값만 바꾼다. */
+      const built = readFileSync(indexPath, 'utf8')
+      const homeImage = /<meta property="og:image" content="([^"]*)"/.exec(built)?.[1] ?? '/images/portrait-960.webp'
+      const html = withLinks(built, homeUrl, absolute(homeImage))
+      writeFileSync(indexPath, html)
 
       for (const plate of PLATES) {
         const page = withMeta(html, {
           title: `${plate.title} — DE:SIGN MY LIFE`,
           description: plate.detail?.intro?.[0] ?? plate.note,
-          image: withBase(plate.detail?.thumb ?? plate.src),
-          url: `${root}/work/${plate.slug}`,
+          image: absolute(plate.detail?.thumb ?? plate.src),
+          url: `${SITE_ORIGIN}${root}/work/${plate.slug}`,
         })
         /* GitHub Pages·Cloudflare 어느 쪽이든 같은 주소로 열리도록 두 형태로 둔다. */
         mkdirSync(join(dir, 'work', plate.slug), { recursive: true })

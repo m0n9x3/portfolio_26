@@ -1,4 +1,4 @@
-import { asset } from '../lib/asset'
+import { asset } from '../lib/asset.ts'
 /* WORK 경험 타임라인. 이미지는 public/images/에서 서빙한다. */
 export type Plate = {
   /* URL 공유 주소 — /?plate=<slug> 로 이 판의 상세를 바로 연다. */
