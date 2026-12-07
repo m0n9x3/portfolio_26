@@ -99,15 +99,11 @@ jobs:
       # base=/portfolio/ 와 og:url 등 절대 주소를 새 위치 기준으로 빌드한다.
       - run: bun run build:portfolio
 
+      # FTP-Deploy-Action 은 이 서버가 폴더 생성(MKD)을 거부해 550 으로 실패했다.
+      # basic-ftp 로 직접 올리면 폴더를 하나씩 만들어 그 문제를 피한다.
       - name: FTP 업로드
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          port: 21
-          protocol: ftp
-          local-dir: ./dist/client/
-          server-dir: /portfolio/
-          # /portfolio 안의 기존 파일(pdf, v1)은 지우지 않는다.
-          dangerous-clean-slate: false
+        run: bun run deploy:ftp
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
