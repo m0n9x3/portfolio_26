@@ -40,23 +40,16 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      # Pages 는 /portfolio_26/ 아래에서 서비스되므로 자산 경로도 그 기준으로.
-      # Cloudflare 플러그인 때문에 정적 산출물은 dist/client 에 떨어진다.
-      - run: bunx vite build --base=/portfolio_26/ && node scripts/postbuild.mjs
+      # 배포는 m0n9x3.kr/portfolio 로 옮겼다. 여기서는 그 위치 기준으로
+      # 빌드가 되는지만 확인한다(산출물 업로드는 로컬 `deploy:site` 가 한다).
+      - run: bun run build:portfolio
 
-      # 정적 호스팅에는 SPA 폴백이 없다 — /work 로 바로 들어오면 404.html 이
-      # 대신 응답하고, 그 안의 앱이 경로를 읽어 화면을 그린다.
-      - run: cp dist/client/index.html dist/client/404.html
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/client
-          retention-days: 7
-
-  deploy:
+  # 사이트는 m0n9x3.kr/portfolio 로 갔다. 옛 주소(m0n9x3.github.io/portfolio_26)는
+  # 이미 공유된 링크가 살아 있도록 새 주소로 넘기는 페이지만 배포한다.
+  # GitHub Pages 는 서버 301 을 줄 수 없어 브라우저에서 이동한다.
+  redirect:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: typecheck
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -69,14 +62,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
+      - uses: actions/checkout@v4
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: pages-redirect
 
       - id: deployment
         uses: actions/deploy-pages@v4
