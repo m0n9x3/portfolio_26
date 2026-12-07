@@ -10,6 +10,9 @@ dist
 artifacts
 .freebuff
 
+# 첨부로 받은 접속 정보 — 저장소에 올리지 않는다.
+.cloud-attachments
+
 # 화면 확인용으로 찍은 캡처 — 사이트에서 쓰지 않는다.
 /gallery-v1.png
 /gallery-v1-work.png

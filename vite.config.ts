@@ -15,6 +15,10 @@ const escapeAttr = (value: string) =>
    처럼 하위 경로(/portfolio_26/)에 올라가면 config.base 가 그 경로를 채운다. */
 const SITE_ORIGIN = (process.env.SITE_ORIGIN ?? 'https://m0n9x3.github.io').replace(/\/$/, '')
 
+/* 배포 위치. 기본은 사이트 루트이고, m0n9x3.kr/portfolio 처럼 하위 경로에
+   올릴 때는 BASE_PATH=/portfolio/ 로 넘긴다 — 자산·라우터 basename 이 함께 따라간다. */
+const BASE_PATH = process.env.BASE_PATH ?? '/'
+
 /* 링크 미리보기 크롤러는 JS 를 실행하지 않는다. 그래서 작업별 주소
    (/work/<slug>)에 그 작업의 제목·설명·썸네일을 가진 HTML 을 빌드 결과로
    함께 내보낸다 — 화면은 그대로 SPA 가 그리고, 미리보기만 작업별로 달라진다. */
@@ -89,6 +93,7 @@ function casePages(): Plugin {
 }
 
 export default defineConfig({
+  base: BASE_PATH,
   plugins: [react(), tailwindcss(), cloudflare(), casePages()],
   server: { port: 5173, strictPort: false },
 })

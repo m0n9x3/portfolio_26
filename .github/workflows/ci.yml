@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -79,3 +80,34 @@ jobs:
 
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # m0n9x3.kr/portfolio 로 정적 업로드 — 호스팅 FTP 로 dist/client 를 올린다.
+  # FTP_SERVER·FTP_USERNAME·FTP_PASSWORD 는 저장소 Settings → Secrets 에 둔다.
+  deploy-ftp:
+    if: github.event_name != 'pull_request'
+    needs: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - run: bun install --frozen-lockfile
+
+      # base=/portfolio/ 와 og:url 등 절대 주소를 새 위치 기준으로 빌드한다.
+      - run: bun run build:portfolio
+
+      - name: FTP 업로드
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          port: 21
+          protocol: ftp
+          local-dir: ./dist/client/
+          server-dir: /portfolio/
+          # /portfolio 안의 기존 파일(pdf, v1)은 지우지 않는다.
+          dangerous-clean-slate: false
