@@ -81,29 +81,8 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # m0n9x3.kr/portfolio 로 정적 업로드 — 호스팅 SFTP 로 dist/client 를 올린다.
-  # FTP_SERVER·FTP_USERNAME·FTP_PASSWORD 시크릿을 SFTP 접속에도 그대로 쓴다.
-  deploy-site:
-    if: github.event_name != 'pull_request'
-    needs: typecheck
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - run: bun install --frozen-lockfile
-
-      # base=/portfolio/ 와 og:url 등 절대 주소를 새 위치 기준으로 빌드한다.
-      - run: bun run build:portfolio
-
-      # 이 호스팅은 FTP 세션을 거부한다(550 PWD · 폴더 생성 불가). 같은 계정으로
-      # 열려 있는 SFTP(22)로 올린다. 기존 파일은 지우지 않는다.
-      - name: SFTP 업로드
-        run: bun run deploy:site
-        env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+  # m0n9x3.kr/portfolio 업로드는 이 워크플로에서 돌리지 않는다.
+  # 호스팅이 GitHub 러너의 접속을 막아(FTP 550 PWD · SFTP 는 전송 없이 정지)
+  # 액션에서는 올릴 수 없다. 대신 로컬에서 `bun run deploy:site` 로 올린다.
+  # (스크립트와 시크릿은 그대로 두어, 호스팅이 해외 IP 를 허용하면 이 자리에
+  #  같은 steps 를 다시 붙이면 된다.)
