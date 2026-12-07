@@ -88,6 +88,17 @@ function casePages(): Plugin {
         writeFileSync(join(dir, 'work', plate.slug, 'index.html'), page)
         writeFileSync(join(dir, 'work', `${plate.slug}.html`), page)
       }
+
+      /* 검색엔진이 작업 페이지까지 찾아가도록 사이트맵을 함께 낸다. */
+      const urls = [homeUrl, ...PLATES.map((plate) => `${SITE_ORIGIN}${root}/work/${plate.slug}/`)]
+      const sitemap = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        ...urls.map((url) => `  <url><loc>${escapeAttr(url)}</loc></url>`),
+        '</urlset>',
+        '',
+      ].join('\n')
+      writeFileSync(join(dir, 'sitemap.xml'), sitemap)
     },
   }
 }
