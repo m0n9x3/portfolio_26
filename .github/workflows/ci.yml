@@ -81,9 +81,9 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
-  # m0n9x3.kr/portfolio 로 정적 업로드 — 호스팅 FTP 로 dist/client 를 올린다.
-  # FTP_SERVER·FTP_USERNAME·FTP_PASSWORD 는 저장소 Settings → Secrets 에 둔다.
-  deploy-ftp:
+  # m0n9x3.kr/portfolio 로 정적 업로드 — 호스팅 SFTP 로 dist/client 를 올린다.
+  # FTP_SERVER·FTP_USERNAME·FTP_PASSWORD 시크릿을 SFTP 접속에도 그대로 쓴다.
+  deploy-site:
     if: github.event_name != 'pull_request'
     needs: typecheck
     runs-on: ubuntu-latest
@@ -99,10 +99,10 @@ jobs:
       # base=/portfolio/ 와 og:url 등 절대 주소를 새 위치 기준으로 빌드한다.
       - run: bun run build:portfolio
 
-      # FTP-Deploy-Action 은 이 서버가 폴더 생성(MKD)을 거부해 550 으로 실패했다.
-      # basic-ftp 로 직접 올리면 폴더를 하나씩 만들어 그 문제를 피한다.
-      - name: FTP 업로드
-        run: bun run deploy:ftp
+      # 이 호스팅은 FTP 세션을 거부한다(550 PWD · 폴더 생성 불가). 같은 계정으로
+      # 열려 있는 SFTP(22)로 올린다. 기존 파일은 지우지 않는다.
+      - name: SFTP 업로드
+        run: bun run deploy:site
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
